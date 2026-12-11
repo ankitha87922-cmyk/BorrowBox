@@ -1,0 +1,43 @@
+/* BorrowBox design tokens. Every colour, size, and radius used in the UI comes from here. */
+:root {
+  --color-ink: #17262B;
+  --color-ink-soft: #46575C;
+  --color-bg: #F5F7F6;
+  --color-surface: #FFFFFF;
+  --color-line: #D5DCDA;
+  --color-primary: #0F4C4F;
+  --color-primary-hover: #0A3A3C;
+  --color-primary-contrast: #FFFFFF;
+  --color-kraft: #C58A3F;
+  --color-kraft-text: #84561A;
+  --color-kraft-wash: #F4EBDD;
+  --color-danger: #A32A2A;
+  --color-danger-wash: #F8E7E7;
+  --color-success: #1E6B3A;
+  --color-success-wash: #E4F1E8;
+  --color-focus: #1C6FD1;
+
+  --font-heading: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  --text-3xl: clamp(2.25rem, 1.6rem + 3vw, 3.75rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --shadow-sm: 0 1px 2px rgba(23, 38, 43, 0.08);
+  --content-width: 72rem;
+  --transition: 120ms ease;
+}
