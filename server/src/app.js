@@ -23,6 +23,13 @@ import historyRoutes from './routes/history.js';
 import impactRoutes from './routes/impact.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 import { UPLOAD_DIR } from './utils/imageStorage.js';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// Where the built website lives (client/dist). When it exists, this server also serves the website,
+// so the website and the API share ONE address. That is what makes login cookies work (see DEPLOYMENT.md).
+const CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -35,12 +42,31 @@ export function createApp() {
   app.set('query parser', 'simple'); // no nested objects in query strings (blocks ?field[$ne]=x style input)
   app.disable('x-powered-by');
 
-  // This server only returns JSON and images, so the policy is the strictest possible.
-  app.use(helmet({
+  // The API only returns JSON and images, so its policy is the strictest possible.
+  const strictHelmet = helmet({
     contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"], baseUri: ["'none'"], formAction: ["'none'"] } },
-    crossOriginResourcePolicy: { policy: 'cross-origin' }, // the frontend is on another origin and must be able to load images
+    crossOriginResourcePolicy: { policy: 'cross-origin' }, // images must stay loadable from the website
     referrerPolicy: { policy: 'no-referrer' },
-  }));
+  });
+  // The website pages need a policy that still allows their own scripts, Cloudinary photos and OpenStreetMap tiles, and nothing else.
+  const pageHelmet = helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"], // React and the map library set inline style attributes
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://tile.openstreetmap.org'],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+      },
+    },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  });
+  app.use((req, res, next) => (req.path.startsWith('/api') || req.path.startsWith('/uploads') ? strictHelmet : pageHelmet)(req, res, next));
 
   app.use(cors({
     origin(origin, callback) {
@@ -86,6 +112,17 @@ export function createApp() {
 
   // Development-only local image folder. Production uses Cloudinary (enforced in config/env.js).
   if (!env.isProduction) app.use('/uploads', express.static(UPLOAD_DIR, { dotfiles: 'deny', index: false }));
+
+  // The website (production build). Real files are served as they are; any other page address goes to index.html
+  // so links like /browse and /items/123 still work after a refresh. Unknown /api addresses still get a JSON 404 below.
+  if (fs.existsSync(path.join(CLIENT_DIST, 'index.html'))) {
+    app.use('/assets', express.static(path.join(CLIENT_DIST, 'assets'), { immutable: true, maxAge: '1y', index: false, fallthrough: false }));
+    app.use(express.static(CLIENT_DIST, { index: false, maxAge: '1h', dotfiles: 'deny' }));
+    app.get(/^\/(?!api(\/|$)|uploads(\/|$)).*/, (_req, res) => {
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

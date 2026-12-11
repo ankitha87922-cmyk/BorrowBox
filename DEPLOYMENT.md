@@ -1,8 +1,25 @@
-# Deployment guide
+# Deployment guide (free hosting)
 
-Cookies are `SameSite=Lax`, so the frontend and API must share a registrable domain.
-Use a custom domain with subdomains, for example `borrowbox.example` (frontend) and `api.borrowbox.example` (API).
-Hosting the two on unrelated default domains (for example `*.vercel.app` and `*.onrender.com`) will break login.
+## Why login used to fail with repeated 401 errors
+Login cookies are `SameSite=Lax`. A browser will not send such cookies from one website to an API on a *different* site
+(for example a page on `*.vercel.app` calling an API on `*.onrender.com`). Login looked successful, but the very next
+request arrived without the cookie, so the server answered 401 every time.
+
+**The fix:** the API server now also serves the built website, so the pages and the API share ONE address.
+Cookies then work with no custom domain and no extra cost. Do not host the website and API on two different free domains.
+
+## Recommended free setup (one service)
+1. **MongoDB Atlas** (free M0 cluster): see section 1 below.
+2. **Cloudinary** (free plan): see section 2 below.
+3. **Render** (free web service): New > Blueprint, pick this repository. It reads `render.yaml`.
+   Render generates the two JWT secrets for you. Type in `MONGODB_URI` and the three `CLOUDINARY_*` values in the dashboard.
+   After the first deploy, copy your service address (for example `https://borrowbox.onrender.com`) into `CLIENT_ORIGIN`, then redeploy.
+4. Create the first admin (section 5 below).
+
+Free Render services go to sleep after about 15 minutes without visitors, so the first page load afterwards can take up to a minute.
+
+## Using separate hosts anyway (advanced)
+Only works with one custom domain and subdomains (for example `app.example.com` and `api.example.com`). The older steps follow.
 
 ## 1. MongoDB Atlas
 Create a cluster and a database user. Restrict network access to your API host's IPs if your host supports static IPs, otherwise allow `0.0.0.0/0` and rely on a strong database password. Copy the connection string into `MONGODB_URI`.

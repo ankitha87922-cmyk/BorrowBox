@@ -13,9 +13,8 @@ const pickupPointSchema = new mongoose.Schema({
   verifiedAt: { type: Date, default: Date.now },
 }, { timestamps: true });
 pickupPointSchema.index({ campus: 1, name: 1 }, { unique: true });
-pickupPointSchema.pre('validate', function check(next) {
+pickupPointSchema.pre('validate', function check() {
   if ((this.latitude == null) !== (this.longitude == null)) this.invalidate('latitude', 'Provide both latitude and longitude, or neither.');
-  next();
 });
 
 export default mongoose.model('PickupPoint', pickupPointSchema);
