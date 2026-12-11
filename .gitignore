@@ -7,3 +7,5 @@ build/
 *.log
 .DS_Store
 uploads/
+
+server/test-results.txt
